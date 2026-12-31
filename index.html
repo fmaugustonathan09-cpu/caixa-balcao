@@ -1,0 +1,937 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Caixa Rápido</title>
+  <style>
+    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; margin: 0; padding: 0; }
+    body { background: #f3f4f6; color: #1f2937; padding-bottom: 110px; }
+    header { background: #111827; color: #fff; padding: 12px 14px; display: flex; justify-content: space-between; align-items: center; position: sticky; top: 0; z-index: 10; gap: 6px; }
+    header h1 { font-size: 1.05rem; white-space: nowrap; }
+    .header-actions { display: flex; gap: 6px; }
+    .nav-btn { background: #374151; color: #fff; border: none; padding: 8px 10px; border-radius: 8px; font-weight: 600; font-size: 0.82rem; cursor: pointer; white-space: nowrap; }
+    .nav-btn-green { background: #059669; }
+    .nav-btn-amber { background: #d97706; }
+    .comanda-banner { background: #fef3c7; color: #92400e; padding: 8px 14px; font-size: 0.88rem; font-weight: 700; display: none; justify-content: space-between; align-items: center; border-bottom: 1px solid #fcd34d; }
+    .comanda-banner.show { display: flex; }
+    .comanda-banner button { background: #92400e; color: #fff; border: none; padding: 4px 10px; border-radius: 6px; font-size: 0.78rem; font-weight: 700; cursor: pointer; }
+    .search-box { background: #fff; padding: 10px 12px 4px; }
+    .search-box input { width: 100%; padding: 10px 14px; border: 1px solid #d1d5db; border-radius: 10px; font-size: 0.95rem; background: #f9fafb; }
+    .tabs { display: flex; gap: 8px; padding: 10px 12px; overflow-x: auto; background: #fff; border-bottom: 1px solid #e5e7eb; align-items: center; }
+    .sub-tabs { display: none; gap: 6px; padding: 8px 12px; overflow-x: auto; background: #eff6ff; border-bottom: 1px solid #dbeafe; align-items: center; }
+    .sub-tabs.show { display: flex; }
+    .tab { padding: 8px 15px; border-radius: 20px; border: 1px solid #d1d5db; background: #fff; font-weight: 600; font-size: 0.9rem; white-space: nowrap; cursor: pointer; }
+    .tab.active { background: #2563eb; color: #fff; border-color: #2563eb; }
+    .sub-tab { padding: 6px 12px; border-radius: 16px; border: 1px solid #93c5fd; background: #fff; color: #1e40af; font-weight: 600; font-size: 0.82rem; white-space: nowrap; cursor: pointer; }
+    .sub-tab.active { background: #1d4ed8; color: #fff; border-color: #1d4ed8; }
+    .grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; padding: 12px; }
+    .card { background: #fff; border-radius: 12px; padding: 14px; box-shadow: 0 1px 3px rgba(0,0,0,0.1); display: flex; flex-direction: column; justify-content: space-between; min-height: 98px; cursor: pointer; border: 2px solid transparent; }
+    .card:active { border-color: #2563eb; background: #eff6ff; }
+    .card-cat { font-size: 0.72rem; color: #6b7280; text-transform: uppercase; font-weight: 700; margin-bottom: 4px; }
+    .card-name { font-size: 1rem; font-weight: 600; margin-bottom: 8px; }
+    .card-price { font-size: 1.15rem; font-weight: 800; color: #059669; }
+    .bottom-bar { position: fixed; bottom: 0; left: 0; right: 0; background: #111827; color: #fff; padding: 12px 16px; display: flex; justify-content: space-between; align-items: center; box-shadow: 0 -2px 10px rgba(0,0,0,0.15); z-index: 12; }
+    .total-label { font-size: 0.8rem; color: #9ca3af; }
+    .total-value { font-size: 1.45rem; font-weight: 800; color: #34d399; }
+    .cart-btn { background: #2563eb; color: #fff; border: none; padding: 12px 18px; border-radius: 10px; font-size: 1rem; font-weight: 700; cursor: pointer; }
+    .fab-btn { position: fixed; bottom: 82px; right: 16px; width: 56px; height: 56px; border-radius: 50%; background: #059669; color: #fff; border: none; font-size: 2rem; font-weight: 600; display: flex; align-items: center; justify-content: center; box-shadow: 0 4px 12px rgba(0,0,0,0.3); cursor: pointer; z-index: 15; }
+    .fab-btn:active { transform: scale(0.95); background: #047857; }
+    .modal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.6); z-index: 20; justify-content: flex-end; flex-direction: column; }
+    .modal.open { display: flex; }
+    .modal-center { justify-content: center; align-items: center; padding: 16px; z-index: 35; }
+    .modal-box { background: #fff; border-radius: 20px 20px 0 0; padding: 18px; max-height: 92vh; overflow-y: auto; width: 100%; }
+    .modal-center .modal-box { border-radius: 18px; max-width: 460px; box-shadow: 0 10px 25px rgba(0,0,0,0.25); }
+    .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; border-bottom: 1px solid #e5e7eb; padding-bottom: 10px; }
+    .cart-item { display: flex; justify-content: space-between; align-items: center; padding: 10px 0; border-bottom: 1px solid #f3f4f6; }
+    .qty-controls { display: flex; align-items: center; gap: 10px; }
+    .qty-btn { width: 36px; height: 36px; border-radius: 8px; border: 1px solid #d1d5db; background: #f9fafb; font-size: 1.2rem; font-weight: 700; cursor: pointer; }
+    .form-group { margin-bottom: 12px; }
+    .form-group label { display: block; font-size: 0.88rem; font-weight: 600; margin-bottom: 4px; }
+    .form-group input, .form-group select { width: 100%; padding: 11px; border: 1px solid #d1d5db; border-radius: 8px; font-size: 0.98rem; background: #fff; }
+    .input-with-btn { display: flex; gap: 8px; }
+    .input-with-btn select { flex: 1; }
+    .btn-add-inline { background: #e5e7eb; color: #111827; border: 1px solid #d1d5db; border-radius: 8px; padding: 0 12px; font-weight: 700; font-size: 0.85rem; white-space: nowrap; cursor: pointer; }
+    .btn-full { width: 100%; padding: 13px; border: none; border-radius: 10px; font-size: 0.98rem; font-weight: 700; cursor: pointer; margin-top: 8px; }
+    .btn-green { background: #059669; color: #fff; }
+    .btn-blue { background: #2563eb; color: #fff; }
+    .btn-amber { background: #d97706; color: #fff; }
+    .btn-dark { background: #1f2937; color: #fff; }
+    .btn-red { background: #dc2626; color: #fff; }
+    .btn-outline { background: #f3f4f6; color: #1f2937; border: 1px solid #d1d5db; }
+    .troco-box { background: #f3f4f6; padding: 12px; border-radius: 10px; margin: 12px 0; }
+    .adjust-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 10px; }
+    .adjust-grid label { font-size: 0.8rem; font-weight: 600; display: block; margin-bottom: 3px; }
+    .adjust-grid input { width: 100%; padding: 8px 10px; border: 1px solid #d1d5db; border-radius: 8px; font-size: 0.92rem; background: #fff; }
+    .manage-item { display: flex; justify-content: space-between; align-items: center; padding: 10px 0; border-bottom: 1px solid #e5e7eb; gap: 8px; }
+    .manage-actions { display: flex; gap: 6px; flex-shrink: 0; }
+    .btn-sm { padding: 6px 10px; border: none; border-radius: 6px; font-size: 0.82rem; font-weight: 600; color: #fff; cursor: pointer; }
+    .unsaved-alert { background: #fef3c7; color: #92400e; padding: 10px; border-radius: 8px; font-size: 0.88rem; font-weight: 600; margin: 10px 0; display: none; text-align: center; }
+    .cat-card { background: #f9fafb; border: 1px solid #e5e7eb; border-radius: 10px; padding: 12px; margin-bottom: 10px; }
+    .cat-card-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+    .subcat-row { display: flex; justify-content: space-between; align-items: center; padding: 6px 8px; background: #fff; border: 1px solid #e5e7eb; border-radius: 6px; margin-top: 6px; font-size: 0.9rem; }
+    .pay-methods { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 12px; }
+    .pay-opt { padding: 10px 6px; border: 2px solid #d1d5db; border-radius: 8px; background: #fff; font-weight: 700; font-size: 0.88rem; cursor: pointer; text-align: center; color: #374151; }
+    .pay-opt.active { border-color: #059669; background: #ecfdf5; color: #047857; }
+    .sales-summary-card { background: #111827; color: #fff; border-radius: 12px; padding: 16px; margin-bottom: 12px; }
+    .sales-breakdown { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 12px; padding-top: 12px; border-top: 1px solid #374151; font-size: 0.82rem; }
+    .sale-card { background: #f9fafb; border: 1px solid #e5e7eb; border-radius: 10px; padding: 12px; margin-bottom: 10px; }
+    .sale-card-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+    .sale-badge { background: #dbeafe; color: #1e40af; padding: 3px 8px; border-radius: 12px; font-size: 0.78rem; font-weight: 700; }
+    .sale-items-list { font-size: 0.88rem; color: #4b5563; line-height: 1.4; }
+    .comanda-card { background: #fffbeb; border: 1px solid #fcd34d; border-radius: 10px; padding: 12px; margin-bottom: 10px; }
+  </style>
+</head>
+<body>
+
+  <header>
+    <h1>Caixa Balcão</h1>
+    <div class="header-actions">
+      <button class="nav-btn nav-btn-amber" id="btn-topo-comandas" onclick="abrirPainelComandas()">Comandas (0)</button>
+      <button class="nav-btn nav-btn-green" onclick="abrirPainelVendas()">Vendas</button>
+      <button class="nav-btn" onclick="abrirGerenciar()">Gerenciar</button>
+    </div>
+  </header>
+
+  <div class="comanda-banner" id="banner-comanda-ativa">
+    <span id="texto-comanda-ativa">Atendendo: Mesa 01</span>
+    <button onclick="sairComandaSemSalvar()">Sair da Comanda</button>
+  </div>
+
+  <div class="search-box">
+    <input type="text" id="campo-busca" placeholder="Pesquisar produto..." oninput="renderizarProdutos()">
+  </div>
+
+  <div class="tabs" id="barra-categorias"></div>
+  <div class="sub-tabs" id="barra-subcategorias"></div>
+
+  <div class="grid" id="lista-produtos"></div>
+
+  <button class="fab-btn" title="Adicionar Produto" onclick="abrirAdicionarRapido()">+</button>
+
+  <div class="bottom-bar">
+    <div>
+      <div class="total-label" id="qtd-itens">0 itens no carrinho</div>
+      <div class="total-value" id="valor-total">R$ 0,00</div>
+    </div>
+    <button class="cart-btn" onclick="abrirCarrinho()">Ver Carrinho</button>
+  </div>
+
+  <div class="modal" id="modal-carrinho">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h2 id="titulo-modal-carrinho">Resumo da Venda</h2>
+        <button class="nav-btn" onclick="fecharModal('modal-carrinho')">Fechar</button>
+      </div>
+
+      <button class="btn-full btn-outline" style="margin-top:0; margin-bottom:10px; padding:10px;" onclick="abrirVendaAvulsa()">+ Adicionar Item Avulso (Valor Livre)</button>
+
+      <div id="itens-carrinho"></div>
+
+      <div class="troco-box">
+        <div style="display:flex; justify-content:space-between; font-size:0.92rem; color:#4b5563; margin-bottom:8px;">
+          <span>Subtotal dos itens:</span>
+          <span id="modal-subtotal">R$ 0,00</span>
+        </div>
+
+        <div class="adjust-grid">
+          <div>
+            <label style="color:#dc2626;">Desconto (- R$):</label>
+            <input type="number" id="valor-desconto" placeholder="0,00" step="0.01" min="0" oninput="atualizarValoresCarrinho()">
+          </div>
+          <div>
+            <label style="color:#059669;">Acréscimo (+ R$):</label>
+            <input type="number" id="valor-acrescimo" placeholder="0,00" step="0.01" min="0" oninput="atualizarValoresCarrinho()">
+          </div>
+        </div>
+
+        <div style="display:flex; justify-content:space-between; font-size:1.3rem; font-weight:800; margin:10px 0 12px; padding-top:8px; border-top:1px solid #d1d5db;">
+          <span>Total Final:</span>
+          <span id="modal-total" style="color:#059669;">R$ 0,00</span>
+        </div>
+
+        <label style="display:block; font-size:0.88rem; font-weight:600; margin-bottom:6px;">Forma de Pagamento:</label>
+        <div class="pay-methods">
+          <button type="button" class="pay-opt active" onclick="selecionarPagamento('Cartão', this)">Cartão</button>
+          <button type="button" class="pay-opt" onclick="selecionarPagamento('Pix', this)">Pix</button>
+          <button type="button" class="pay-opt" onclick="selecionarPagamento('Dinheiro', this)">Dinheiro</button>
+        </div>
+
+        <div id="box-troco-dinheiro" style="display:none;">
+          <div class="form-group">
+            <label>Recebido em Dinheiro (p/ troco):</label>
+            <input type="number" id="valor-recebido" placeholder="Ex: 50.00" step="0.01" oninput="calcularTroco()">
+          </div>
+          <div style="font-weight:700; color:#2563eb;" id="texto-troco">Troco: R$ 0,00</div>
+        </div>
+      </div>
+
+      <button class="btn-full btn-green" onclick="registrarVenda()">Registrar Venda (Fechar Conta)</button>
+      <button class="btn-full btn-amber" onclick="salvarEmComanda()">Salvar / Atualizar Comanda Aberta</button>
+      <button class="btn-full btn-outline" onclick="limparCarrinhoSemRegistrar()">Limpar Carrinho</button>
+    </div>
+  </div>
+  <div class="modal modal-center" id="modal-avulso">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h2>Item Avulso (Valor Livre)</h2>
+        <button class="nav-btn" onclick="fecharModal('modal-avulso')">Cancelar</button>
+      </div>
+      <div class="form-group">
+        <label>Descrição (opcional)</label>
+        <input type="text" id="avulso-nome" placeholder="Ex: Item Avulso, Taxa, Porção...">
+      </div>
+      <div class="form-group">
+        <label>Valor (R$)</label>
+        <input type="number" id="avulso-preco" placeholder="Ex: 12.50" step="0.01" min="0.01">
+      </div>
+      <button class="btn-full btn-green" onclick="confirmarItemAvulso()">Adicionar ao Carrinho</button>
+    </div>
+  </div>
+
+  <div class="modal" id="modal-comandas">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h2>Comandas / Mesas Abertas</h2>
+        <button class="nav-btn" onclick="fecharModal('modal-comandas')">Fechar</button>
+      </div>
+      <button class="btn-full btn-amber" style="margin-bottom:14px;" onclick="criarNovaComandaVazia()">+ Abrir Nova Comanda</button>
+      <div id="lista-comandas-abertas"></div>
+    </div>
+  </div>
+
+  <div class="modal" id="modal-vendas">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h2>Vendas do Dia</h2>
+        <button class="nav-btn" onclick="fecharModal('modal-vendas')">Fechar</button>
+      </div>
+
+      <div class="sales-summary-card">
+        <div style="font-size:0.85rem; color:#9ca3af;" id="data-hoje-label">Hoje</div>
+        <div style="font-size:1.85rem; font-weight:800; color:#34d399; margin:4px 0;" id="total-vendas-dia">R$ 0,00</div>
+        <div style="font-size:0.88rem; color:#d1d5db;" id="qtd-vendas-dia">0 vendas registradas</div>
+
+        <div class="sales-breakdown">
+          <div><span style="color:#9ca3af;">Cartão</span><br><strong id="total-cartao">R$ 0,00</strong></div>
+          <div><span style="color:#9ca3af;">Pix</span><br><strong id="total-pix">R$ 0,00</strong></div>
+          <div><span style="color:#9ca3af;">Dinheiro</span><br><strong id="total-dinheiro">R$ 0,00</strong></div>
+        </div>
+      </div>
+
+      <button class="btn-full btn-blue" style="margin-bottom:12px;" onclick="copiarResumoDia()">Copiar Resumo do Fechamento</button>
+      <h3 style="margin: 10px 0 8px; font-size: 1rem;">Histórico de Vendas</h3>
+      <div id="lista-vendas-dia"></div>
+      <button class="btn-full btn-red" style="margin-top:16px;" onclick="zerarVendasDia()">Zerar Caixa do Dia</button>
+    </div>
+  </div>
+  <div class="modal" id="modal-gerenciar">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h2>Gerenciar Catálogo</h2>
+        <button class="nav-btn" onclick="fecharGerenciar()">Fechar</button>
+      </div>
+
+      <button class="btn-full btn-blue" onclick="abrirTelaProduto(null, false)">+ Adicionar Novo Produto</button>
+      <button class="btn-full btn-outline" onclick="abrirTelaCategorias()">Gerenciar Categorias e Subcategorias</button>
+
+      <div class="unsaved-alert" id="aviso-nao-salvo">Você tem alterações pendentes! Clique abaixo para salvar.</div>
+
+      <button class="btn-full btn-green" onclick="salvarAlteracoes()">Salvar Alterações no App</button>
+      <button class="btn-full btn-dark" onclick="baixarCodigoAtualizado()">Baixar Arquivo Atualizado (.html)</button>
+
+      <h3 style="margin: 18px 0 8px; font-size: 1rem;">Produtos Cadastrados (A-Z)</h3>
+      <div id="lista-gerenciar"></div>
+    </div>
+  </div>
+
+  <div class="modal modal-center" id="modal-categorias">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h2>Categorias e Subcategorias</h2>
+        <button class="nav-btn" onclick="fecharModal('modal-categorias')">Voltar</button>
+      </div>
+      <button class="btn-full btn-blue" style="margin-bottom:12px;" onclick="criarNovaCategoria(false)">+ Nova Categoria</button>
+      <div id="lista-categorias-gerenciar"></div>
+    </div>
+  </div>
+
+  <div class="modal modal-center" id="modal-form-produto">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h2 id="titulo-form-produto">Adicionar Produto</h2>
+        <button class="nav-btn" onclick="fecharModal('modal-form-produto')">Cancelar</button>
+      </div>
+
+      <input type="hidden" id="edit-id">
+      <input type="hidden" id="modo-rapido" value="0">
+
+      <div class="form-group">
+        <label>Nome do Produto</label>
+        <input type="text" id="prod-nome" placeholder="Ex: Coca-Cola Lata">
+      </div>
+
+      <div class="form-group">
+        <label>Preço (R$)</label>
+        <input type="number" id="prod-preco" placeholder="Ex: 6.00" step="0.01">
+      </div>
+
+      <div class="form-group">
+        <label>Categoria</label>
+        <div class="input-with-btn">
+          <select id="prod-cat" onchange="atualizarSelectSubcategorias()"></select>
+          <button type="button" class="btn-add-inline" onclick="criarNovaCategoria(true)">+ Nova</button>
+        </div>
+      </div>
+
+      <div class="form-group" id="grupo-subcat">
+        <label>Subcategoria (opcional)</label>
+        <div class="input-with-btn">
+          <select id="prod-subcat"></select>
+          <button type="button" class="btn-add-inline" onclick="criarNovaSubcategoria(document.getElementById('prod-cat').value, true)">+ Nova</button>
+        </div>
+      </div>
+
+      <button class="btn-full btn-green" id="btn-confirmar-produto" onclick="confirmarProdutoNaLista()">Confirmar Produto</button>
+    </div>
+  </div>
+  <script id="app-script">
+    /* INICIO_DADOS_PRODUTOS */
+    const categoriasPadrao = {
+      "Alimentos": [],
+      "Bebidas": ["Água", "Energéticos", "Refrigerantes", "Cervejas", "Doses", "Pingas", "Outros"],
+      "Outros": []
+    };
+
+    const padrao = [
+      { id: 101, nome: "Água mineral 500ml (C/Gás)", preco: 3.00, cat: "Bebidas", subcat: "Água" },
+      { id: 102, nome: "Água Mineral 500ml (S/Gás)", preco: 2.50, cat: "Bebidas", subcat: "Água" },
+      { id: 103, nome: "Amendoim", preco: 6.00, cat: "Alimentos", subcat: "" },
+      { id: 104, nome: "Bhrama lata zero", preco: 6.00, cat: "Bebidas", subcat: "Cervejas" },
+      { id: 105, nome: "Carvão 10KG", preco: 64.50, cat: "Outros", subcat: "" },
+      { id: 106, nome: "Carvão 3KG", preco: 21.00, cat: "Outros", subcat: "" },
+      { id: 107, nome: "Coca Cola 1lt garrafa", preco: 7.00, cat: "Bebidas", subcat: "Refrigerantes" },
+      { id: 108, nome: "Coca Cola 600ml", preco: 7.00, cat: "Bebidas", subcat: "Refrigerantes" },
+      { id: 109, nome: "Coca Cola KS", preco: 4.00, cat: "Bebidas", subcat: "Refrigerantes" },
+      { id: 110, nome: "Coca Cola Mini-PET", preco: 2.50, cat: "Bebidas", subcat: "Refrigerantes" },
+      { id: 111, nome: "Crystal garrafa", preco: 6.50, cat: "Bebidas", subcat: "Cervejas" },
+      { id: 112, nome: "Crystal lata", preco: 3.50, cat: "Bebidas", subcat: "Cervejas" },
+      { id: 113, nome: "Doce lucia Grande", preco: 35.00, cat: "Alimentos", subcat: "" },
+      { id: 114, nome: "Doce Lucia Pequeno", preco: 18.50, cat: "Alimentos", subcat: "" },
+      { id: 115, nome: "Dose Whisky", preco: 15.00, cat: "Bebidas", subcat: "Doses" },
+      { id: 116, nome: "Energético Lata", preco: 12.00, cat: "Bebidas", subcat: "Energéticos" },
+      { id: 117, nome: "Espeto", preco: 11.00, cat: "Alimentos", subcat: "" },
+      { id: 118, nome: "Gás", preco: 130.00, cat: "Outros", subcat: "" },
+      { id: 119, nome: "Gatorade", preco: 7.00, cat: "Bebidas", subcat: "Energéticos" },
+      { id: 120, nome: "Gelo 4KG", preco: 11.00, cat: "Outros", subcat: "" },
+      { id: 121, nome: "Gelo 8KG", preco: 16.00, cat: "Outros", subcat: "" },
+      { id: 122, nome: "Guaraná Santana", preco: 3.75, cat: "Bebidas", subcat: "Refrigerantes" },
+      { id: 123, nome: "Heineken garrafa", preco: 14.00, cat: "Bebidas", subcat: "Cervejas" },
+      { id: 124, nome: "Heineken longneck", preco: 9.00, cat: "Bebidas", subcat: "Cervejas" },
+      { id: 125, nome: "Ice Cabaré", preco: 10.00, cat: "Bebidas", subcat: "Cervejas" },
+      { id: 126, nome: "Kaiser garrafa", preco: 7.00, cat: "Bebidas", subcat: "Cervejas" },
+      { id: 127, nome: "Kaiser lata", preco: 4.00, cat: "Bebidas", subcat: "Cervejas" },
+      { id: 128, nome: "Outras Garrafas", preco: 10.00, cat: "Bebidas", subcat: "Cervejas" },
+      { id: 129, nome: "Outras latas", preco: 5.00, cat: "Bebidas", subcat: "Cervejas" },
+      { id: 130, nome: "Pão de Queijo", preco: 3.50, cat: "Alimentos", subcat: "" },
+      { id: 131, nome: "Petra Ultra", preco: 6.50, cat: "Bebidas", subcat: "Cervejas" },
+      { id: 132, nome: "Pinga 2lts Goianinha", preco: 22.00, cat: "Bebidas", subcat: "Pingas" },
+      { id: 133, nome: "Pinga 2lts São Gotardo", preco: 27.00, cat: "Bebidas", subcat: "Pingas" },
+      { id: 134, nome: "Pinga 600ml", preco: 7.00, cat: "Bebidas", subcat: "Pingas" },
+      { id: 135, nome: "RedBull latão", preco: 20.00, cat: "Bebidas", subcat: "Energéticos" },
+      { id: 136, nome: "Refrigerante Lata", preco: 5.00, cat: "Bebidas", subcat: "Refrigerantes" },
+      { id: 137, nome: "Salgado Assado", preco: 9.00, cat: "Alimentos", subcat: "" },
+      { id: 138, nome: "Sprite Fresh", preco: 5.00, cat: "Bebidas", subcat: "Refrigerantes" },
+      { id: 139, nome: "Sprite/Fanta 1lt", preco: 7.00, cat: "Bebidas", subcat: "Refrigerantes" },
+      { id: 140, nome: "Sprite/Fanta 2lts", preco: 11.50, cat: "Bebidas", subcat: "Refrigerantes" }
+    ];
+    /* FIM_DADOS_PRODUTOS */
+
+    function ordenarAlfabetica(lista) {
+      return lista.sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR', { sensitivity: 'base' }));
+    }
+
+    let categoriasMap = JSON.parse(localStorage.getItem('pdv_categorias_v4')) || JSON.parse(JSON.stringify(categoriasPadrao));
+    let produtos = ordenarAlfabetica(JSON.parse(localStorage.getItem('pdv_produtos_v4')) || JSON.parse(JSON.stringify(padrao)));
+    let vendasDia = JSON.parse(localStorage.getItem('pdv_vendas_dia')) || [];
+    let comandasAbertas = JSON.parse(localStorage.getItem('pdv_comandas')) || [];
+
+    let rascunhoCategorias = {};
+    let rascunhoProdutos = [];
+    let temAlteracaoPendente = false;
+    let carrinho = {};
+    let comandaAtivaId = null;
+    let formaPagamentoAtual = 'Cartão';
+    let categoriaAtual = 'Todos';
+    let subcategoriaAtual = 'Todas';
+
+    function formatarMoeda(v) {
+      return v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+    }
+    function renderizarAbasCategorias() {
+      const barraCat = document.getElementById('barra-categorias');
+      barraCat.innerHTML = '';
+      const listaCats = ['Todos', ...Object.keys(categoriasMap)];
+      if (!listaCats.includes(categoriaAtual)) categoriaAtual = 'Todos';
+
+      listaCats.forEach(cat => {
+        const btn = document.createElement('button');
+        btn.className = 'tab' + (categoriaAtual === cat ? ' active' : '');
+        btn.innerText = cat;
+        btn.onclick = () => filtrar(cat);
+        barraCat.appendChild(btn);
+      });
+
+      const barraSub = document.getElementById('barra-subcategorias');
+      const subs = categoriasMap[categoriaAtual] || [];
+      if (categoriaAtual !== 'Todos' && subs.length > 0) {
+        barraSub.innerHTML = '';
+        ['Todas', ...subs].forEach(sub => {
+          const btnSub = document.createElement('button');
+          btnSub.className = 'sub-tab' + (subcategoriaAtual === sub ? ' active' : '');
+          btnSub.innerText = sub;
+          btnSub.onclick = () => filtrarSub(sub);
+          barraSub.appendChild(btnSub);
+        });
+        barraSub.classList.add('show');
+      } else {
+        barraSub.classList.remove('show');
+      }
+    }
+
+    function renderizarProdutos() {
+      const grid = document.getElementById('lista-produtos');
+      const termo = document.getElementById('campo-busca').value.toLowerCase().trim();
+      grid.innerHTML = '';
+
+      const subsDaCat = categoriasMap[categoriaAtual] || [];
+      const filtrados = ordenarAlfabetica(produtos.filter(p => {
+        const matchCat = categoriaAtual === 'Todos' || p.cat === categoriaAtual;
+        const matchSub = categoriaAtual === 'Todos' || subsDaCat.length === 0 || subcategoriaAtual === 'Todas' || p.subcat === subcategoriaAtual;
+        const matchBusca = p.nome.toLowerCase().includes(termo);
+        return matchCat && matchSub && matchBusca;
+      }));
+
+      if (filtrados.length === 0) {
+        grid.innerHTML = '<p style="grid-column: 1/-1; text-align:center; color:#6b7280; padding:20px;">Nenhum produto encontrado.</p>';
+        return;
+      }
+
+      filtrados.forEach(p => {
+        const div = document.createElement('div');
+        div.className = 'card';
+        div.onclick = () => addCarrinho(p.id);
+        const labelCat = p.subcat ? `${p.cat} • ${p.subcat}` : p.cat;
+        div.innerHTML = `<div><div class="card-cat">${labelCat}</div><div class="card-name">${p.nome}</div></div><div class="card-price">${formatarMoeda(p.preco)}</div>`;
+        grid.appendChild(div);
+      });
+    }
+
+    function filtrar(cat) { categoriaAtual = cat; subcategoriaAtual = 'Todas'; renderizarAbasCategorias(); renderizarProdutos(); }
+    function filtrarSub(sub) { subcategoriaAtual = sub; renderizarAbasCategorias(); renderizarProdutos(); }
+    function addCarrinho(id) {
+      const prod = produtos.find(p => p.id == id);
+      if (!prod) return;
+      if (carrinho[id]) { carrinho[id].qtd += 1; carrinho[id].preco = prod.preco; carrinho[id].nome = prod.nome; }
+      else { carrinho[id] = { nome: prod.nome, preco: prod.preco, qtd: 1 }; }
+      atualizarBarra();
+    }
+
+    function alterarQtd(id, delta) {
+      if (!carrinho[id]) return;
+      carrinho[id].qtd += delta;
+      if (carrinho[id].qtd <= 0) delete carrinho[id];
+      atualizarBarra();
+      renderizarCarrinho();
+    }
+
+    function abrirVendaAvulsa() {
+      document.getElementById('avulso-nome').value = '';
+      document.getElementById('avulso-preco').value = '';
+      document.getElementById('modal-avulso').classList.add('open');
+    }
+
+    function confirmarItemAvulso() {
+      const nome = document.getElementById('avulso-nome').value.trim() || 'Item Avulso';
+      const preco = parseFloat(document.getElementById('avulso-preco').value);
+      if (isNaN(preco) || preco <= 0) return alert('Digite um valor válido maior que zero.');
+      carrinho['avulso_' + Date.now()] = { nome: `${nome} (Avulso)`, preco, qtd: 1 };
+      fecharModal('modal-avulso');
+      atualizarBarra();
+      renderizarCarrinho();
+    }
+
+    function calcularTotaisCarrinho() {
+      let subtotal = 0, itens = 0;
+      for (const id in carrinho) { subtotal += carrinho[id].preco * carrinho[id].qtd; itens += carrinho[id].qtd; }
+      const desconto = parseFloat(document.getElementById('valor-desconto')?.value) || 0;
+      const acrescimo = parseFloat(document.getElementById('valor-acrescimo')?.value) || 0;
+      const total = Math.max(0, subtotal - desconto + acrescimo);
+      return { subtotal, desconto, acrescimo, total, itens };
+    }
+
+    function atualizarBarra() {
+      const { total, itens } = calcularTotaisCarrinho();
+      document.getElementById('qtd-itens').innerText = `${itens} ${itens === 1 ? 'item' : 'itens'} no carrinho`;
+      document.getElementById('valor-total').innerText = formatarMoeda(total);
+    }
+
+    function atualizarValoresCarrinho() {
+      const { subtotal, total } = calcularTotaisCarrinho();
+      document.getElementById('modal-subtotal').innerText = formatarMoeda(subtotal);
+      document.getElementById('modal-total').innerText = formatarMoeda(total);
+      atualizarBarra();
+      calcularTroco();
+    }
+
+    function abrirCarrinho() {
+      const cmd = comandasAbertas.find(c => c.id === comandaAtivaId);
+      document.getElementById('titulo-modal-carrinho').innerText = cmd ? `Comanda: ${cmd.nome}` : 'Resumo da Venda';
+      renderizarCarrinho();
+      document.getElementById('modal-carrinho').classList.add('open');
+    }
+
+    function selecionarPagamento(metodo, btn) {
+      formaPagamentoAtual = metodo;
+      document.querySelectorAll('.pay-opt').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      document.getElementById('box-troco-dinheiro').style.display = metodo === 'Dinheiro' ? 'block' : 'none';
+    }
+
+    function renderizarCarrinho() {
+      const container = document.getElementById('itens-carrinho');
+      container.innerHTML = '';
+      if (Object.keys(carrinho).length === 0) {
+        container.innerHTML = '<p style="color:#6b7280; padding:10px 0;">Carrinho vazio.</p>';
+      } else {
+        for (const id in carrinho) {
+          const item = carrinho[id];
+          const div = document.createElement('div');
+          div.className = 'cart-item';
+          div.innerHTML = `<div><strong>${item.nome}</strong><br><span style="color:#059669; font-weight:600;">${formatarMoeda(item.preco * item.qtd)}</span></div><div class="qty-controls"><button class="qty-btn" onclick="alterarQtd('${id}', -1)">-</button><span style="font-weight:700; min-width:20px; text-align:center;">${item.qtd}</span><button class="qty-btn" onclick="alterarQtd('${id}', 1)">+</button></div>`;
+          container.appendChild(div);
+        }
+      }
+      atualizarValoresCarrinho();
+    }
+
+    function calcularTroco() {
+      const { total } = calcularTotaisCarrinho();
+      const recebido = parseFloat(document.getElementById('valor-recebido').value) || 0;
+      const troco = recebido > total ? recebido - total : 0;
+      document.getElementById('texto-troco').innerText = `Troco: ${formatarMoeda(troco)}`;
+    }
+    function atualizarIndicadorComandas() {
+      document.getElementById('btn-topo-comandas').innerText = `Comandas (${comandasAbertas.length})`;
+      const banner = document.getElementById('banner-comanda-ativa');
+      const cmd = comandasAbertas.find(c => c.id === comandaAtivaId);
+      if (cmd) { document.getElementById('texto-comanda-ativa').innerText = `Atendendo Comanda: ${cmd.nome}`; banner.classList.add('show'); }
+      else { comandaAtivaId = null; banner.classList.remove('show'); }
+    }
+
+    function salvarEmComanda() {
+      const { itens, desconto, acrescimo } = calcularTotaisCarrinho();
+      if (itens === 0) return alert('Adicione pelo menos um item antes de salvar em uma comanda.');
+      if (comandaAtivaId) {
+        const idx = comandasAbertas.findIndex(c => c.id === comandaAtivaId);
+        if (idx !== -1) {
+          comandasAbertas[idx].carrinho = JSON.parse(JSON.stringify(carrinho));
+          comandasAbertas[idx].desconto = desconto;
+          comandasAbertas[idx].acrescimo = acrescimo;
+          localStorage.setItem('pdv_comandas', JSON.stringify(comandasAbertas));
+          alert(`Comanda "${comandasAbertas[idx].nome}" atualizada!`);
+          sairComandaSemSalvar();
+          fecharModal('modal-carrinho');
+          return;
+        }
+      }
+      const nomeComanda = prompt('Nome do cliente ou número da mesa (ex: Mesa 03, Carlos):');
+      if (!nomeComanda || !nomeComanda.trim()) return;
+      const hora = new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+      comandasAbertas.push({ id: Date.now(), nome: nomeComanda.trim(), hora, carrinho: JSON.parse(JSON.stringify(carrinho)), desconto, acrescimo });
+      localStorage.setItem('pdv_comandas', JSON.stringify(comandasAbertas));
+      alert(`Comanda "${nomeComanda.trim()}" salva! O caixa está livre.`);
+      limparCarrinhoSemRegistrar();
+      atualizarIndicadorComandas();
+    }
+
+    function abrirPainelComandas() { renderizarListaComandas(); document.getElementById('modal-comandas').classList.add('open'); }
+
+    function criarNovaComandaVazia() {
+      const nomeComanda = prompt('Nome do cliente ou número da mesa:');
+      if (!nomeComanda || !nomeComanda.trim()) return;
+      const hora = new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+      const nova = { id: Date.now(), nome: nomeComanda.trim(), hora, carrinho: {}, desconto: 0, acrescimo: 0 };
+      comandasAbertas.push(nova);
+      localStorage.setItem('pdv_comandas', JSON.stringify(comandasAbertas));
+      carregarComanda(nova.id);
+      fecharModal('modal-comandas');
+    }
+
+    function carregarComanda(id) {
+      const cmd = comandasAbertas.find(c => c.id === id);
+      if (!cmd) return;
+      comandaAtivaId = cmd.id;
+      carrinho = JSON.parse(JSON.stringify(cmd.carrinho || {}));
+      document.getElementById('valor-desconto').value = cmd.desconto || '';
+      document.getElementById('valor-acrescimo').value = cmd.acrescimo || '';
+      document.getElementById('valor-recebido').value = '';
+      atualizarIndicadorComandas();
+      atualizarBarra();
+      fecharModal('modal-comandas');
+    }
+
+    function sairComandaSemSalvar() { comandaAtivaId = null; limparCarrinhoSemRegistrar(); atualizarIndicadorComandas(); }
+
+    function excluirComanda(id) {
+      if (!confirm('Deseja cancelar e excluir esta comanda aberta?')) return;
+      comandasAbertas = comandasAbertas.filter(c => c.id !== id);
+      localStorage.setItem('pdv_comandas', JSON.stringify(comandasAbertas));
+      if (comandaAtivaId === id) sairComandaSemSalvar(); else atualizarIndicadorComandas();
+      renderizarListaComandas();
+    }
+
+    function renderizarListaComandas() {
+      const container = document.getElementById('lista-comandas-abertas');
+      container.innerHTML = '';
+      if (comandasAbertas.length === 0) { container.innerHTML = '<p style="color:#6b7280; text-align:center; padding:16px 0;">Nenhuma comanda aberta no momento.</p>'; return; }
+      comandasAbertas.forEach(cmd => {
+        let sub = 0; const nomesItens = [];
+        for (const k in cmd.carrinho) { sub += cmd.carrinho[k].preco * cmd.carrinho[k].qtd; nomesItens.push(`${cmd.carrinho[k].qtd}x ${cmd.carrinho[k].nome}`); }
+        const totalCmd = Math.max(0, sub - (cmd.desconto || 0) + (cmd.acrescimo || 0));
+        const div = document.createElement('div');
+        div.className = 'comanda-card';
+        div.innerHTML = `<div class="sale-card-top"><div><strong style="font-size:1.05rem;">${cmd.nome}</strong><span style="font-size:0.8rem; color:#6b7280;"> • aberta às ${cmd.hora}</span></div><strong style="color:#059669; font-size:1.1rem;">${formatarMoeda(totalCmd)}</strong></div><div class="sale-items-list" style="margin-bottom:10px;">${nomesItens.length > 0 ? nomesItens.join(', ') : 'Comanda vazia'}</div><div style="display:flex; gap:8px;"><button class="btn-sm" style="background:#2563eb; flex:1; padding:9px;" onclick="carregarComanda(${cmd.id})">Abrir / Adicionar Itens</button><button class="btn-sm" style="background:#dc2626; padding:9px 12px;" onclick="excluirComanda(${cmd.id})">Excluir</button></div>`;
+        container.appendChild(div);
+      });
+    }
+    function registrarVenda() {
+      const { subtotal, desconto, acrescimo, total, itens } = calcularTotaisCarrinho();
+      if (itens === 0) return alert('Adicione pelo menos um produto ao carrinho antes de registrar.');
+      const itensResumo = [];
+      for (const id in carrinho) { itensResumo.push({ nome: carrinho[id].nome, qtd: carrinho[id].qtd, subtotal: carrinho[id].preco * carrinho[id].qtd }); }
+      const cmd = comandasAbertas.find(c => c.id === comandaAtivaId);
+      const origemNome = cmd ? cmd.nome : '';
+      const agora = new Date();
+      const hora = agora.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+      const data = agora.toLocaleDateString('pt-BR');
+
+      vendasDia.unshift({ id: Date.now(), hora, data, comanda: origemNome, pagamento: formaPagamentoAtual, subtotal, desconto, acrescimo, total, itens: itensResumo });
+      localStorage.setItem('pdv_vendas_dia', JSON.stringify(vendasDia));
+
+      if (comandaAtivaId) {
+        comandasAbertas = comandasAbertas.filter(c => c.id !== comandaAtivaId);
+        localStorage.setItem('pdv_comandas', JSON.stringify(comandasAbertas));
+        comandaAtivaId = null;
+      }
+      limparCarrinhoSemRegistrar();
+      atualizarIndicadorComandas();
+      alert(`Venda de ${formatarMoeda(total)} (${formaPagamentoAtual}) registrada!`);
+    }
+
+    function limparCarrinhoSemRegistrar() {
+      carrinho = {};
+      document.getElementById('valor-recebido').value = '';
+      document.getElementById('valor-desconto').value = '';
+      document.getElementById('valor-acrescimo').value = '';
+      atualizarBarra();
+      fecharModal('modal-carrinho');
+    }
+
+    function abrirPainelVendas() { renderizarPainelVendas(); document.getElementById('modal-vendas').classList.add('open'); }
+
+    function renderizarPainelVendas() {
+      const hojeStr = new Date().toLocaleDateString('pt-BR', { weekday: 'long', day: '2-digit', month: '2-digit' });
+      document.getElementById('data-hoje-label').innerText = hojeStr.charAt(0).toUpperCase() + hojeStr.slice(1);
+      let totalGeral = 0, totalCartao = 0, totalPix = 0, totalDinheiro = 0;
+
+      vendasDia.forEach(v => {
+        totalGeral += v.total;
+        if (v.pagamento === 'Cartão') totalCartao += v.total;
+        else if (v.pagamento === 'Pix') totalPix += v.total;
+        else if (v.pagamento === 'Dinheiro') totalDinheiro += v.total;
+      });
+
+      document.getElementById('total-vendas-dia').innerText = formatarMoeda(totalGeral);
+      document.getElementById('qtd-vendas-dia').innerText = `${vendasDia.length} ${vendasDia.length === 1 ? 'venda registrada' : 'vendas registradas'}`;
+      document.getElementById('total-cartao').innerText = formatarMoeda(totalCartao);
+      document.getElementById('total-pix').innerText = formatarMoeda(totalPix);
+      document.getElementById('total-dinheiro').innerText = formatarMoeda(totalDinheiro);
+
+      const lista = document.getElementById('lista-vendas-dia');
+      lista.innerHTML = '';
+      if (vendasDia.length === 0) { lista.innerHTML = '<p style="color:#6b7280; text-align:center; padding:16px 0;">Nenhuma venda registrada ainda.</p>'; return; }
+
+      vendasDia.forEach(v => {
+        const div = document.createElement('div');
+        div.className = 'sale-card';
+        const textoItens = v.itens.map(i => `${i.qtd}x ${i.nome}`).join(', ');
+        const tagComanda = v.comanda ? ` • <strong>${v.comanda}</strong>` : '';
+        let extras = '';
+        if (v.desconto > 0) extras += `<span style="color:#dc2626; font-size:0.8rem;"> (Desc: -${formatarMoeda(v.desconto)})</span>`;
+        if (v.acrescimo > 0) extras += `<span style="color:#059669; font-size:0.8rem;"> (Acrés: +${formatarMoeda(v.acrescimo)})</span>`;
+        div.innerHTML = `<div class="sale-card-top"><div><strong>${v.hora}</strong> • <span class="sale-badge">${v.pagamento}</span>${tagComanda}</div><div style="display:flex; align-items:center; gap:8px;"><strong style="color:#059669; font-size:1.05rem;">${formatarMoeda(v.total)}</strong><button class="btn-sm" style="background:#dc2626;" onclick="excluirVenda(${v.id})">X</button></div></div><div class="sale-items-list">${textoItens}${extras}</div>`;
+        lista.appendChild(div);
+      });
+    }
+    function copiarResumoDia() {
+      if (vendasDia.length === 0) return alert('Não há vendas registradas para copiar.');
+      let totalGeral = 0, totalCartao = 0, totalPix = 0, totalDinheiro = 0, totalDescontos = 0, totalAcrescimos = 0;
+      const contagemProdutos = {};
+
+      vendasDia.forEach(v => {
+        totalGeral += v.total;
+        totalDescontos += (v.desconto || 0);
+        totalAcrescimos += (v.acrescimo || 0);
+        if (v.pagamento === 'Cartão') totalCartao += v.total;
+        else if (v.pagamento === 'Pix') totalPix += v.total;
+        else if (v.pagamento === 'Dinheiro') totalDinheiro += v.total;
+        v.itens.forEach(item => { contagemProdutos[item.nome] = (contagemProdutos[item.nome] || 0) + item.qtd; });
+      });
+
+      const dataHoje = new Date().toLocaleDateString('pt-BR');
+      let texto = `*FECHAMENTO DE CAIXA - ${dataHoje}*\nTotal Geral: *${formatarMoeda(totalGeral)}* (${vendasDia.length} vendas)\n`;
+      if (totalDescontos > 0) texto += `Descontos aplicados: -${formatarMoeda(totalDescontos)}\n`;
+      if (totalAcrescimos > 0) texto += `Acréscimos aplicados: +${formatarMoeda(totalAcrescimos)}\n`;
+      texto += `\n*Por Pagamento:*\n• Cartão: ${formatarMoeda(totalCartao)}\n• Pix: ${formatarMoeda(totalPix)}\n• Dinheiro: ${formatarMoeda(totalDinheiro)}\n\n*Itens Vendidos:*\n`;
+      Object.keys(contagemProdutos).sort((a, b) => a.localeCompare(b, 'pt-BR')).forEach(nome => { texto += `• ${contagemProdutos[nome]}x ${nome}\n`; });
+
+      navigator.clipboard.writeText(texto).then(() => alert('Resumo copiado!')).catch(() => prompt('Copie o resumo abaixo:', texto));
+    }
+
+    function excluirVenda(id) {
+      if (!confirm('Deseja apagar esta venda do histórico?')) return;
+      vendasDia = vendasDia.filter(v => v.id !== id);
+      localStorage.setItem('pdv_vendas_dia', JSON.stringify(vendasDia));
+      renderizarPainelVendas();
+    }
+
+    function zerarVendasDia() {
+      if (vendasDia.length === 0) return;
+      if (!confirm('Tem certeza que deseja zerar todas as vendas registradas hoje?')) return;
+      vendasDia = [];
+      localStorage.setItem('pdv_vendas_dia', JSON.stringify(vendasDia));
+      renderizarPainelVendas();
+    }
+
+    function abrirAdicionarRapido() {
+      rascunhoCategorias = JSON.parse(JSON.stringify(categoriasMap));
+      rascunhoProdutos = ordenarAlfabetica(JSON.parse(JSON.stringify(produtos)));
+      abrirTelaProduto(null, true);
+    }
+
+    function abrirGerenciar() {
+      rascunhoCategorias = JSON.parse(JSON.stringify(categoriasMap));
+      rascunhoProdutos = ordenarAlfabetica(JSON.parse(JSON.stringify(produtos)));
+      marcarPendente(false);
+      renderizarGerenciar();
+      document.getElementById('modal-gerenciar').classList.add('open');
+    }
+
+    function marcarPendente(estado) { temAlteracaoPendente = estado; document.getElementById('aviso-nao-salvo').style.display = estado ? 'block' : 'none'; }
+
+    function preencherSelectCategorias(catSelecionada) {
+      const selectCat = document.getElementById('prod-cat');
+      selectCat.innerHTML = '';
+      Object.keys(rascunhoCategorias).forEach(cat => {
+        const opt = document.createElement('option');
+        opt.value = cat; opt.innerText = cat;
+        if (cat === catSelecionada) opt.selected = true;
+        selectCat.appendChild(opt);
+      });
+      atualizarSelectSubcategorias();
+    }
+
+    function atualizarSelectSubcategorias(subSelecionada = '') {
+      const cat = document.getElementById('prod-cat').value;
+      const subs = rascunhoCategorias[cat] || [];
+      const selectSub = document.getElementById('prod-subcat');
+      selectSub.innerHTML = '';
+      const optNenhuma = document.createElement('option');
+      optNenhuma.value = '';
+      optNenhuma.innerText = subs.length > 0 ? 'Selecione ou deixe sem subcategoria' : 'Nenhuma subcategoria criada';
+      selectSub.appendChild(optNenhuma);
+      subs.forEach(sub => {
+        const opt = document.createElement('option');
+        opt.value = sub; opt.innerText = sub;
+        if (sub === subSelecionada) opt.selected = true;
+        selectSub.appendChild(opt);
+      });
+    }
+    function abrirTelaProduto(id, modoRapido = false) {
+      const titulo = document.getElementById('titulo-form-produto');
+      const btnConfirmar = document.getElementById('btn-confirmar-produto');
+      document.getElementById('modo-rapido').value = modoRapido ? '1' : '0';
+
+      if (id === null) {
+        titulo.innerText = 'Novo Produto';
+        btnConfirmar.innerText = modoRapido ? 'Salvar Produto' : 'Adicionar à Lista';
+        document.getElementById('edit-id').value = '';
+        document.getElementById('prod-nome').value = '';
+        document.getElementById('prod-preco').value = '';
+        const catInicial = (categoriaAtual !== 'Todos' && rascunhoCategorias[categoriaAtual]) ? categoriaAtual : (Object.keys(rascunhoCategorias)[0] || 'Alimentos');
+        preencherSelectCategorias(catInicial);
+        if (subcategoriaAtual !== 'Todas') atualizarSelectSubcategorias(subcategoriaAtual);
+      } else {
+        const p = rascunhoProdutos.find(item => item.id === id);
+        if (!p) return;
+        titulo.innerText = 'Editar Produto';
+        btnConfirmar.innerText = 'Salvar Edição';
+        document.getElementById('edit-id').value = p.id;
+        document.getElementById('prod-nome').value = p.nome;
+        document.getElementById('prod-preco').value = p.preco;
+        preencherSelectCategorias(p.cat);
+        atualizarSelectSubcategorias(p.subcat || '');
+      }
+      document.getElementById('modal-form-produto').classList.add('open');
+    }
+
+    function confirmarProdutoNaLista() {
+      const editId = document.getElementById('edit-id').value;
+      const modoRapido = document.getElementById('modo-rapido').value === '1';
+      const nome = document.getElementById('prod-nome').value.trim();
+      const preco = parseFloat(document.getElementById('prod-preco').value);
+      const cat = document.getElementById('prod-cat').value;
+      const subcat = document.getElementById('prod-subcat').value;
+      if (!nome || isNaN(preco) || preco < 0) return alert('Preencha um nome e preço válidos.');
+
+      if (editId) {
+        const index = rascunhoProdutos.findIndex(p => p.id == editId);
+        if (index !== -1) rascunhoProdutos[index] = { id: Number(editId), nome, preco, cat, subcat };
+      } else {
+        rascunhoProdutos.push({ id: Date.now(), nome, preco, cat, subcat });
+      }
+      rascunhoProdutos = ordenarAlfabetica(rascunhoProdutos);
+      fecharModal('modal-form-produto');
+      if (modoRapido) salvarAlteracoes(false); else { marcarPendente(true); renderizarGerenciar(); }
+    }
+
+    function abrirTelaCategorias() { renderizarCategoriasGerenciar(); document.getElementById('modal-categorias').classList.add('open'); }
+
+    function renderizarCategoriasGerenciar() {
+      const container = document.getElementById('lista-categorias-gerenciar');
+      container.innerHTML = '';
+      Object.keys(rascunhoCategorias).forEach(cat => {
+        const card = document.createElement('div');
+        card.className = 'cat-card';
+        const subs = rascunhoCategorias[cat] || [];
+        let subsHtml = '';
+        subs.forEach(sub => {
+          const catEsc = cat.replace(/'/g, "\\'");
+          const subEsc = sub.replace(/'/g, "\\'");
+          subsHtml += '<div class="subcat-row"><span>↳ ' + sub + '</span><div class="manage-actions"><button class="btn-sm" style="background:#2563eb;" onclick="renomearSubcategoria(\'' + catEsc + '\', \'' + subEsc + '\')">Renomear</button><button class="btn-sm" style="background:#dc2626;" onclick="excluirSubcategoria(\'' + catEsc + '\', \'' + subEsc + '\')">Excluir</button></div></div>';
+        });
+        const catEscMain = cat.replace(/'/g, "\\'");
+        card.innerHTML = '<div class="cat-card-header"><strong style="font-size:1rem;">' + cat + '</strong><div class="manage-actions"><button class="btn-sm" style="background:#059669;" onclick="criarNovaSubcategoria(\'' + catEscMain + '\', false)">+ Sub</button><button class="btn-sm" style="background:#2563eb;" onclick="renomearCategoria(\'' + catEscMain + '\')">Renomear</button><button class="btn-sm" style="background:#dc2626;" onclick="excluirCategoria(\'' + catEscMain + '\')">Excluir</button></div></div>' + subsHtml;
+        container.appendChild(card);
+      });
+    }
+
+    function criarNovaCategoria(dentroDoForm = false) {
+      const nomeCat = prompt('Digite o nome da nova categoria:');
+      if (!nomeCat) return;
+      const limpa = nomeCat.trim();
+      if (!limpa) return;
+      if (!rascunhoCategorias[limpa]) { rascunhoCategorias[limpa] = []; marcarPendente(true); }
+      if (dentroDoForm) preencherSelectCategorias(limpa); else renderizarCategoriasGerenciar();
+    }
+    function renomearCategoria(catAntiga) {
+      const novoNome = prompt('Novo nome para "' + catAntiga + '":', catAntiga);
+      if (!novoNome) return;
+      const limpa = novoNome.trim();
+      if (!limpa || limpa === catAntiga || rascunhoCategorias[limpa]) return;
+      const novoMapa = {};
+      Object.keys(rascunhoCategorias).forEach(k => { novoMapa[k === catAntiga ? limpa : k] = rascunhoCategorias[k]; });
+      rascunhoCategorias = novoMapa;
+      rascunhoProdutos.forEach(p => { if (p.cat === catAntiga) p.cat = limpa; });
+      marcarPendente(true); renderizarCategoriasGerenciar(); renderizarGerenciar();
+    }
+
+    function excluirCategoria(cat) {
+      if (Object.keys(rascunhoCategorias).length <= 1) return alert('Mantenha pelo menos uma categoria.');
+      if (!confirm('Excluir a categoria "' + cat + '"?')) return;
+      delete rascunhoCategorias[cat];
+      const destino = rascunhoCategorias['Outros'] ? 'Outros' : Object.keys(rascunhoCategorias)[0];
+      rascunhoProdutos.forEach(p => { if (p.cat === cat) { p.cat = destino; p.subcat = ''; } });
+      marcarPendente(true); renderizarCategoriasGerenciar(); renderizarGerenciar();
+    }
+
+    function criarNovaSubcategoria(catAlvo, dentroDoForm = false) {
+      const nomeSub = prompt('Nova subcategoria para "' + catAlvo + '":');
+      if (!nomeSub) return;
+      const limpaSub = nomeSub.trim();
+      if (!limpaSub) return;
+      if (!rascunhoCategorias[catAlvo].includes(limpaSub)) { rascunhoCategorias[catAlvo].push(limpaSub); marcarPendente(true); }
+      if (dentroDoForm) atualizarSelectSubcategorias(limpaSub); else renderizarCategoriasGerenciar();
+    }
+
+    function renomearSubcategoria(cat, subAntiga) {
+      const novoNome = prompt('Novo nome para "' + subAntiga + '":', subAntiga);
+      if (!novoNome) return;
+      const limpa = novoNome.trim();
+      if (!limpa || limpa === subAntiga || rascunhoCategorias[cat].includes(limpa)) return;
+      const idx = rascunhoCategorias[cat].indexOf(subAntiga);
+      if (idx !== -1) rascunhoCategorias[cat][idx] = limpa;
+      rascunhoProdutos.forEach(p => { if (p.cat === cat && p.subcat === subAntiga) p.subcat = limpa; });
+      marcarPendente(true); renderizarCategoriasGerenciar(); renderizarGerenciar();
+    }
+
+    function excluirSubcategoria(cat, sub) {
+      if (!confirm('Excluir a subcategoria "' + sub + '"?')) return;
+      rascunhoCategorias[cat] = rascunhoCategorias[cat].filter(s => s !== sub);
+      rascunhoProdutos.forEach(p => { if (p.cat === cat && p.subcat === sub) p.subcat = ''; });
+      marcarPendente(true); renderizarCategoriasGerenciar(); renderizarGerenciar();
+    }
+
+    function excluirRascunho(id) { rascunhoProdutos = rascunhoProdutos.filter(p => p.id !== id); marcarPendente(true); renderizarGerenciar(); }
+
+    function renderizarGerenciar() {
+      const lista = document.getElementById('lista-gerenciar');
+      lista.innerHTML = '';
+      ordenarAlfabetica(rascunhoProdutos).forEach(p => {
+        const div = document.createElement('div');
+        div.className = 'manage-item';
+        const infoCat = p.subcat ? p.cat + ' • ' + p.subcat : p.cat;
+        div.innerHTML = '<div><strong>' + p.nome + '</strong><br><span style="font-size:0.85rem; color:#4b5563;">' + infoCat + ' • ' + formatarMoeda(p.preco) + '</span></div><div class="manage-actions"><button class="btn-sm" style="background:#2563eb;" onclick="abrirTelaProduto(' + p.id + ', false)">Editar</button><button class="btn-sm" style="background:#dc2626;" onclick="excluirRascunho(' + p.id + ')">Excluir</button></div>';
+        lista.appendChild(div);
+      });
+    }
+
+    function salvarAlteracoes(mostrarAlerta = true) {
+      categoriasMap = JSON.parse(JSON.stringify(rascunhoCategorias));
+      produtos = ordenarAlfabetica(JSON.parse(JSON.stringify(rascunhoProdutos)));
+      localStorage.setItem('pdv_categorias_v4', JSON.stringify(categoriasMap));
+      localStorage.setItem('pdv_produtos_v4', JSON.stringify(produtos));
+      marcarPendente(false);
+      atualizarBarra();
+      renderizarAbasCategorias();
+      renderizarProdutos();
+      if (mostrarAlerta) alert('Alterações salvas com sucesso!');
+    }
+
+    function baixarCodigoAtualizado() {
+      if (temAlteracaoPendente) salvarAlteracoes(false);
+      const htmlAtual = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+      const blocoNovo = '/* INICIO_DADOS_PRODUTOS */\n    const categoriasPadrao = ' + JSON.stringify(categoriasMap, null, 6) + ';\n\n    const padrao = ' + JSON.stringify(produtos, null, 6) + ';\n    /* FIM_DADOS_PRODUTOS */';
+      const htmlAtualizado = htmlAtual.replace(/\/\* INICIO_DADOS_PRODUTOS \*\/[\s\S]*?\/\* FIM_DADOS_PRODUTOS \*\//, blocoNovo);
+      const blob = new Blob([htmlAtualizado], { type: 'text/html;charset=utf-8' });
+      const link = document.createElement('a');
+      link.href = URL.createObjectURL(blob);
+      link.download = 'caixa-atualizado.html';
+      link.click();
+      URL.revokeObjectURL(link.href);
+    }
+
+    function fecharModal(id) { document.getElementById(id).classList.remove('open'); }
+
+    function fecharGerenciar() {
+      if (temAlteracaoPendente && !confirm('Você tem alterações não salvas. Deseja fechar e descartar?')) return;
+      fecharModal('modal-gerenciar');
+    }
+
+    renderizarAbasCategorias();
+    renderizarProdutos();
+    atualizarIndicadorComandas();
+  </script>
+</body>
+</html>
